@@ -3,7 +3,8 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const el = () => ({ innerHTML: '', textContent: '', children: [], dataset: {}, value: '', addEventListener() {}, append() {}, setAttribute() {}, remove() {} });
 global.window = {};
 eval(fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'));
-global.document = { getElementById: el, createElement: el, querySelectorAll: () => [], documentElement: {} };
+global.document = { getElementById: el, createElement: el, querySelectorAll: () => [], addEventListener() {}, documentElement: {} };
+window.addEventListener = () => {};
 global.location = { search: '?lang=en', href: 'http://x/' };
 global.localStorage = { getItem: () => null, setItem() {} };
 window.CONTENU = { resultats: {} };
@@ -17,6 +18,9 @@ assert.deepStrictEqual(r[0], ['Carabine à air', 'Dupont, Léa', 'Club X', 'QC',
 assert.strictEqual(r[2][1], 'Il dit "go"');
 assert.throws(() => S.lignesDepuisCsv('Nom,Score\nA,1'));
 assert.deepStrictEqual(S.lignesDepuisCsv('Epreuve,Athlete,Total\nC,A,1'), [['C', 'A', '', '', '1']]);
+// Feuille vidée (titres seuls) = aucune ligne ; réponse vide ou page HTML = panne, pas une feuille vidée.
+assert.deepStrictEqual(S.lignesDepuisCsv('Épreuve,Athlète,Total\n'), []);
+for (const f of [S.lignesDepuisCsv, S.cartesDepuisCsv, S.photosDepuisCsv]) for (const x of ['', '<!doctype html><title>Connexion</title>']) assert.throws(() => f(x));
 console.log('CSV OK');
 
 // Cartes : consentement obligatoire, photo en fichier local ou en lien https, lignes sans nom ignorées.

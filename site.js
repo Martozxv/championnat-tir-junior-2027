@@ -75,8 +75,7 @@
   // Retourne des lignes [epreuve, athlete, club, province, total] à partir du CSV du Google Sheet.
   function lignesDepuisCsv(texte) {
     var tab = parseCsv(texte);
-    if (tab.length < 2) return [];
-    var tete = tab[0].map(norm);
+    var tete = (tab[0] || []).map(norm);
     var cols = ['epreuve', 'athlete', 'club', 'province', 'total'].map(function (n) { return tete.indexOf(n); });
     if (cols[0] < 0 || cols[1] < 0 || cols[4] < 0) throw new Error('Colonnes manquantes : il faut au moins Épreuve, Athlète et Total.');
     return tab.slice(1).map(function (r) {
@@ -96,8 +95,7 @@
   // Retourne { dossard: [images] } à partir du CSV de l'onglet Photos (colonnes Dossard et Photo).
   function photosDepuisCsv(texte) {
     var tab = parseCsv(texte), sortie = {};
-    if (tab.length < 2) return sortie;
-    var tete = tab[0].map(norm), d = tete.indexOf('dossard'), p = tete.indexOf('photo');
+    var tete = (tab[0] || []).map(norm), d = tete.indexOf('dossard'), p = tete.indexOf('photo');
     if (d < 0 || p < 0) throw new Error('Colonnes manquantes : il faut Dossard et Photo.');
     tab.slice(1).forEach(function (r) {
       var n = Number((r[d] || '').trim()), img = image(r[p], 'assets/photos/');
@@ -109,8 +107,7 @@
   // Retourne des cartes à partir du CSV de l'onglet Athlètes. Une ligne sans « oui » dans Consentement est ignorée.
   function cartesDepuisCsv(texte) {
     var tab = parseCsv(texte);
-    if (tab.length < 2) return [];
-    var tete = tab[0].map(norm);
+    var tete = (tab[0] || []).map(norm);
     function col(n) { return tete.indexOf(n); }
     var k = { nom: col('nom'), dossard: col('dossard'), province: col('province'), epreuve: col('epreuve'), meilleur: col('meilleur'), photo: col('photo'), consentement: col('consentement') };
     if (k.nom < 0 || k.consentement < 0) throw new Error('Colonnes manquantes : il faut au moins Nom et Consentement.');
@@ -180,13 +177,42 @@
   function lireCsv(url, essai) {
     essai = essai || 1;
     if (!/^https:\/\/docs\.google\.com\//.test(url) && /^[a-z]+:/i.test(url)) return Promise.reject(new Error('Adresse refusée'));
-    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
+    // Au-delà de 15 s, la lecture est abandonnée : sans ça, un réseau figé arrêterait la synchronisation.
+    var arret = new AbortController(), minuterie = setTimeout(function () { arret.abort(); }, 15000);
+    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store', credentials: 'omit', signal: arret.signal })
       .then(function (rep) { if (!rep.ok) throw new Error('HTTP ' + rep.status); return rep.text(); })
-      .catch(function (e) {
+      .then(function (texte) { clearTimeout(minuterie); return texte; }, function (e) {
+        clearTimeout(minuterie);
         if (essai >= 3) throw e;
         return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return lireCsv(url, essai + 1); });
       });
   }
+  // Lit un onglet tout de suite, puis en boucle, et aussi quand le visiteur revient sur la page ou retrouve le réseau.
+  // reussi(texte, change) : change est faux si l'onglet est identique à la lecture précédente.
+  var relances = [];
+  function suivre(url, reussi, echec) {
+    var minuterie, enCours = false, dernier = null, debut = 0;
+    function lire() {
+      if (enCours) return;
+      enCours = true;
+      debut = Date.now();
+      clearTimeout(minuterie);
+      lireCsv(url)
+        .then(function (texte) { reussi(texte, texte !== dernier); dernier = texte; })
+        .catch(function () { echec(); })
+        .finally(function () {
+          var s = Number((C.resultats || {}).rafraichirSecondes);
+          enCours = false;
+          minuterie = setTimeout(lire, (Number.isFinite(s) && s >= 15 ? s : 60) * 1000);
+        });
+    }
+    // Au plus une relance par 10 s : une page qui alterne visible/masquée ne doit pas inonder Google.
+    relances.push(function () { if (Date.now() - debut >= 10000) lire(); });
+    lire();
+  }
+  function relancer() { if (!document.hidden) relances.forEach(function (f) { f(); }); }
+  document.addEventListener('visibilitychange', relancer);
+  window.addEventListener('online', relancer);
   // --- Résultats ---
   var R = C.resultats || {}, lignes = [], choisie = null, etat = 'exemple', derniereMaj = null;
   function afficherResultats() {
@@ -206,45 +232,43 @@
     remplir($('rows'), rangs.length ? rangs.map(function (r) {
       return n('tr', {}, [n('td', { class: 'rank' }, r[5]), n('td', {}, r[1]), n('td', { class: 'hide-sm' }, r[2]), n('td', {}, r[3]), n('td', { class: 'score' }, r[4])]);
     }) : n('tr', {}, n('td', { colspan: '5' }, t(tous.length ? 'res.aucun' : 'res.vide'))));
+    afficherEtat();
+  }
+  function afficherEtat() {
     $('updated').textContent = etat === 'ok' ? t('res.majA', { h: heure(derniereMaj) })
       : etat === 'perdu' ? t('res.perdu', { h: heure(derniereMaj) })
       : etat === 'indispo' ? t('res.indispo') : t('res.exemple');
   }
   function charger() {
-    lireCsv(R.urlCsv)
-      .then(function (texte) { lignes = lignesDepuisCsv(texte); derniereMaj = new Date(); etat = 'ok'; })
-      .catch(function () { etat = derniereMaj ? 'perdu' : 'indispo'; })
-      .then(function () {
-        afficherResultats();
-        var s = Number(R.rafraichirSecondes);
-        setTimeout(charger, (Number.isFinite(s) && s >= 15 ? s : 60) * 1000);
-      });
+    suivre(R.urlCsv, function (texte, change) {
+      if (change) lignes = lignesDepuisCsv(texte);
+      derniereMaj = new Date();
+      etat = 'ok';
+      // Rien de neuf : on ne redessine pas le tableau, seulement l'heure.
+      if (change) afficherResultats(); else afficherEtat();
+    }, function () {
+      etat = derniereMaj ? 'perdu' : 'indispo';
+      if (derniereMaj) afficherEtat(); else afficherResultats();
+    });
   }
 
   // --- Photos ---
   // Photos écrites dans contenu.js : mêmes règles que celles du Google Sheet.
-  var photos = {};
+  var photos = {}, photosPretes = true, dossardAffiche = null;
   Object.keys(C.photos || {}).forEach(function (k) {
     var n = Number(k), liste = Array.isArray(C.photos[k]) ? C.photos[k] : [];
     if (Number.isInteger(n)) photos[n] = liste.map(function (x) { return image(x, 'assets/photos/'); }).filter(Boolean);
   });
-  function chargerPhotos() {
-    lireCsv(C.photosCsv)
-      .then(function (texte) { photos = photosDepuisCsv(texte); })
-      .catch(function () { setTimeout(chargerPhotos, 30000); });
-  }
-  if (C.photosCsv) { photos = {}; chargerPhotos(); }
   var bib = $('bib'), err = $('bib-error'), grille = $('photo-grid');
   bib.addEventListener('input', function () { err.textContent = ''; });
-  $('photo-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var v = bib.value.trim();
+  function afficherPhotos() {
+    var v = dossardAffiche;
+    if (v === null) return;
     remplir(grille, []);
-    if (!/^\d{1,4}$/.test(v)) { err.textContent = t('photos.erreur'); return; }
     err.textContent = '';
+    // Un des deux onglets n'est pas encore lu : aucune photo, puisque le consentement est inconnu.
+    if (!photosPretes || !cartesPretes) { err.textContent = t('photos.indispo'); return; }
     if (!Object.keys(photos).length) { err.textContent = t('photos.apres'); return; }
-    // Liste des athlètes pas encore lue : aucune photo, puisque le consentement est inconnu.
-    if (!cartesPretes) { err.textContent = t('photos.indispo'); return; }
     // Même message avec ou sans refus : le site ne révèle pas qui a refusé.
     var liste = photosPermises(v, listeCartes) ? photos[Number(v)] || [] : [];
     if (!liste.length) { err.textContent = t('photos.aucune'); return; }
@@ -253,7 +277,25 @@
       var attributs = externe ? { href: img.lien, target: '_blank', rel: 'noopener noreferrer' } : { href: img.lien, download: '' };
       return n('a', attributs, [n('img', { src: img.src, alt: '', loading: 'lazy' }), n('span', {}, t('photos.lien', { n: i + 1 }))]);
     }));
+  }
+  $('photo-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = bib.value.trim();
+    remplir(grille, []);
+    dossardAffiche = /^\d{1,4}$/.test(v) ? v : null;
+    if (dossardAffiche === null) err.textContent = t('photos.erreur'); else afficherPhotos();
   });
+  // L'onglet Photos change : la recherche déjà affichée se met à jour. En panne, on garde ce qui a été lu.
+  if (C.photosCsv) {
+    photos = {};
+    photosPretes = false;
+    suivre(C.photosCsv, function (texte, change) {
+      if (!change) return;
+      photos = photosDepuisCsv(texte);
+      photosPretes = true;
+      afficherPhotos();
+    }, function () {});
+  }
 
   // --- Changement de langue : tout est réaffiché, sans recharger la page ---
   $('res-q').addEventListener('input', afficherResultats);
@@ -286,7 +328,7 @@
   }
   compteARebours();
 
-  function toutAfficher() { traduirePage(); afficherContenu(); afficherCartes(); afficherResultats(); err.textContent = ''; remplir(grille, []); }
+  function toutAfficher() { traduirePage(); afficherContenu(); afficherCartes(); afficherResultats(); err.textContent = ''; afficherPhotos(); }
   $('lang').addEventListener('click', function () {
     langue = permises.filter(function (l) { return l !== langue; })[0] || langue;
     try { localStorage.setItem('langue', langue); } catch (e) { /* stockage bloqué : la langue ne sera pas retenue */ }
@@ -294,14 +336,19 @@
     toutAfficher();
   });
 
-  // Cartes lues dans le Google Sheet si cartesCsv est rempli. En cas d'échec, aucune carte n'est affichée.
-  function chargerCartes() {
-    lireCsv(C.cartesCsv)
-      .then(function (texte) { listeCartes = cartesDepuisCsv(texte); cartesPretes = true; afficherCartes(); })
-      // Google échoue parfois une première fois : nouvel essai 30 s plus tard.
-      .catch(function () { listeCartes = []; afficherCartes(); setTimeout(chargerCartes, 30000); });
+  // Cartes lues dans le Google Sheet si cartesCsv est rempli. Rien ne s'affiche avant une première lecture réussie ;
+  // ensuite, une panne garde la dernière liste lue.
+  if (C.cartesCsv) {
+    listeCartes = [];
+    cartesPretes = false;
+    suivre(C.cartesCsv, function (texte, change) {
+      if (!change) return;
+      listeCartes = cartesDepuisCsv(texte);
+      cartesPretes = true;
+      afficherCartes();
+      afficherPhotos(); // un consentement ajouté ou retiré change aussi les photos
+    }, function () {});
   }
-  if (C.cartesCsv) { listeCartes = []; cartesPretes = false; chargerCartes(); }
   if (R.urlCsv) { traduirePage(); afficherContenu(); afficherCartes(); charger(); }
   else { lignes = R.exemple || []; toutAfficher(); }
 
