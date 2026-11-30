@@ -152,7 +152,12 @@
     }));
   }
   function contient(q, champs) { q = norm(q); return !q || champs.some(function (x) { return norm(x).indexOf(q) >= 0; }); }
-  var listeCartes = C.cartes || [];
+  var listeCartes = C.cartes || [], cartesPretes = true;
+  // Photos permises seulement si le dossard est dans la liste des athlètes et que toutes ses lignes disent « oui ».
+  function photosPermises(dossard, athletes) {
+    var siens = athletes.filter(function (c) { return /^\d+$/.test(String(c.dossard)) && Number(c.dossard) === Number(dossard); });
+    return siens.length > 0 && siens.every(function (c) { return c.consentement === true; });
+  }
   function afficherCartes() {
     var toutes = listeCartes.filter(function (c) { return c.consentement === true; });
     var q = $('cartes-q').value;
@@ -238,7 +243,10 @@
     if (!/^\d{1,4}$/.test(v)) { err.textContent = t('photos.erreur'); return; }
     err.textContent = '';
     if (!Object.keys(photos).length) { err.textContent = t('photos.apres'); return; }
-    var liste = photos[Number(v)] || [];
+    // Liste des athlètes pas encore lue : aucune photo, puisque le consentement est inconnu.
+    if (!cartesPretes) { err.textContent = t('photos.indispo'); return; }
+    // Même message avec ou sans refus : le site ne révèle pas qui a refusé.
+    var liste = photosPermises(v, listeCartes) ? photos[Number(v)] || [] : [];
     if (!liste.length) { err.textContent = t('photos.aucune'); return; }
     remplir(grille, liste.map(function (img, i) {
       var externe = /^https:/i.test(img.lien);
@@ -289,13 +297,13 @@
   // Cartes lues dans le Google Sheet si cartesCsv est rempli. En cas d'échec, aucune carte n'est affichée.
   function chargerCartes() {
     lireCsv(C.cartesCsv)
-      .then(function (texte) { listeCartes = cartesDepuisCsv(texte); afficherCartes(); })
+      .then(function (texte) { listeCartes = cartesDepuisCsv(texte); cartesPretes = true; afficherCartes(); })
       // Google échoue parfois une première fois : nouvel essai 30 s plus tard.
       .catch(function () { listeCartes = []; afficherCartes(); setTimeout(chargerCartes, 30000); });
   }
-  if (C.cartesCsv) { listeCartes = []; chargerCartes(); }
+  if (C.cartesCsv) { listeCartes = []; cartesPretes = false; chargerCartes(); }
   if (R.urlCsv) { traduirePage(); afficherContenu(); afficherCartes(); charger(); }
   else { lignes = R.exemple || []; toutAfficher(); }
 
-  window.SITE = { parseCsv: parseCsv, lignesDepuisCsv: lignesDepuisCsv, cartesDepuisCsv: cartesDepuisCsv, photosDepuisCsv: photosDepuisCsv, image: image, t: t };
+  window.SITE = { parseCsv: parseCsv, lignesDepuisCsv: lignesDepuisCsv, cartesDepuisCsv: cartesDepuisCsv, photosDepuisCsv: photosDepuisCsv, image: image, photosPermises: photosPermises, t: t };
 })();

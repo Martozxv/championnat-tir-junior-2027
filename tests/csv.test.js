@@ -42,6 +42,10 @@ assert.strictEqual(ph[112][0].src, 'https://exemple.ca/a.jpg');
 assert.strictEqual(S.image('', 'x/'), null);
 assert.strictEqual(S.image('https://drive.google.com/open?id=' + ID, 'x/').src, 'https://drive.google.com/thumbnail?id=' + ID + '&sz=w1200');
 assert.throws(() => S.photosDepuisCsv('Numéro,Image\n1,a.jpg'));
+// Consentement : oui seulement ; dossard inconnu, vide, refusé ou contradictoire = aucune photo.
+const ath = S.cartesDepuisCsv('Nom,Dossard,Consentement\nA,047,oui\nB,112,non\nC,113,\nD,,oui\nE,9,oui\nF,009,non\n');
+assert.deepStrictEqual(['47', '047', '112', '113', '0', '9', '999'].map(d => S.photosPermises(d, ath)), [true, true, false, false, false, false, false]);
+assert.strictEqual(S.photosPermises('47', []), false);
 console.log('PHOTOS OK');
 
 // Bornes : une feuille géante est coupée à 2000 lignes de données et 500 caractères par cellule.
