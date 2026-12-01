@@ -92,6 +92,16 @@ window.CONTENU = {
     { nom: "Athlète F", dossard: "023", province: "ON", epreuve: "Pistolet à air femme", meilleur: "571", photo: null, consentement: true }
   ],
 
+  // Photos de décor (assets/decor/). Ce ne sont pas des photos du championnat. Les licences CC BY et CC BY-SA
+  // obligent à garder l'auteur, la licence et la mention des modifications : ne pas retirer une ligne tant que sa photo est utilisée.
+  credits: [
+    { quoi: { fr: "Château Frontenac", en: "Château Frontenac" }, auteur: "Wilfredor", licence: "CC0", urlLicence: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_Frontenac_at_blue_hour_in_winter,_Quebec_City.jpg" },
+    { quoi: { fr: "Québec le soir (recadrée)", en: "Québec City at dusk (cropped)" }, auteur: "Quintin Soloviev", licence: "CC BY 4.0", urlLicence: "https://creativecommons.org/licenses/by/4.0/", url: "https://commons.wikimedia.org/wiki/File:Quebec_City_winter_sunset.jpg" },
+    { quoi: { fr: "champ de tir 10 m (recadrée, même licence)", en: "10 m range (cropped, same licence)" }, auteur: "Hemmers", licence: "CC BY-SA 4.0", urlLicence: "https://creativecommons.org/licenses/by-sa/4.0/", url: "https://commons.wikimedia.org/wiki/File:2022_European_Commonwealth_Shooting_Championships_10_metre_firing_point.jpg" },
+    { quoi: { fr: "pistolet (recadrée, couleurs changées)", en: "pistol (cropped, recoloured)" }, auteur: "U.S. Army", licence: "CC BY 2.0", urlLicence: "https://creativecommons.org/licenses/by/2.0/", url: "https://commons.wikimedia.org/wiki/File:SSG_Uptagrafft_10m_air_pistol_at_Tokyo_2020_Summer_Olympics_(51348333585).jpg" },
+    { quoi: { fr: "carabine (recadrée, couleurs changées)", en: "rifle (cropped, recoloured)" }, auteur: "U.S. Army, Kulani Lakanaria", licence: { fr: "domaine public", en: "public domain" }, urlLicence: null, url: "https://commons.wikimedia.org/wiki/File:Sgt_Sagen_Maddalena_takes_fourth_in_women%27s_10-meter_Air_Rifle_finals_(8557093).jpg" }
+  ],
+
   // Q19, Q20 : logo = fichier dans assets/logos/, ou null pour afficher le nom.
   // N'ajouter un logo que si la permission de l'utiliser est obtenue.
   partenaires: [

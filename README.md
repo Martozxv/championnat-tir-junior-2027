@@ -1,6 +1,6 @@
 # Championnat canadien junior de tir 2027 (prototype)
 
-Site d'une page : informations, résultats en direct, galerie de photos et cartes des athlètes. Français et anglais.
+Deux pages (`index.html` et `cartes.html`, même `site.js`) : informations, résultats en direct, galerie de photos et cartes des athlètes. Français et anglais.
 Les données affichées sont fictives tant que `demo: true` dans `contenu.js`.
 
 ## Modifier le contenu

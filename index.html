@@ -16,11 +16,11 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#top">
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#111" stroke-width="1.5"/><circle cx="11" cy="11" r="5" fill="#E8590C"/></svg>
+      <svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path class="l-cote" d="M9 2h2L6 20H0zM13 2h2l9 18h-6z"/><path class="l-axe" d="M11.2 2h1.6l1.4 18H9.8z"/></svg>
       <span id="sigle">CNJC 2027</span>
     </a>
     <nav aria-label="Principal" data-i18n-aria-label="nav.aria">
-      <a href="#horaire" data-i18n="nav.horaire">Horaire</a><a href="#infos" data-i18n="nav.infos">Infos</a><a href="#resultats" data-i18n="nav.resultats">Résultats</a><a href="#photos" data-i18n="nav.photos">Photos</a><a href="#cartes" data-i18n="nav.cartes">Cartes</a>
+      <a href="#horaire" data-i18n="nav.horaire">Horaire</a><a href="#infos" data-i18n="nav.infos">Infos</a><a href="#resultats" data-i18n="nav.resultats">Résultats</a><a href="#photos" data-i18n="nav.photos">Photos</a><a href="cartes.html" data-i18n="nav.cartes">Cartes</a>
     </nav>
     <button class="lang" id="lang" type="button" lang="en" aria-label="English version">EN</button>
   </div>
@@ -28,28 +28,17 @@
 
 <main id="top">
   <div class="hero">
-    <svg class="target" viewBox="0 0 300 300" aria-hidden="true">
-      <circle cx="150" cy="150" r="148" fill="none" stroke="#111" stroke-width="1.5"/>
-      <circle cx="150" cy="150" r="112" fill="none" stroke="#111" stroke-width="1.5"/>
-      <circle cx="150" cy="150" r="76" fill="none" stroke="#111" stroke-width="1.5"/>
-      <circle cx="150" cy="150" r="42" fill="#E8590C"/>
-      <circle cx="150" cy="150" r="12" fill="#111"/>
-      <g class="tirs">
-        <circle class="tir" cx="96" cy="196" r="7" fill="#111"/>
-        <circle class="tir" cx="156" cy="196" r="7" fill="#111"/>
-        <circle class="tir" cx="126" cy="110" r="7" fill="#111"/>
-        <circle class="tir" cx="160" cy="120" r="7" fill="#111"/>
-        <!-- Le 10,9 est le tir parfait : son impact reste exactement au centre de la cible (150, 150). -->
-        <circle class="tir" cx="150" cy="150" r="7" fill="#fff" stroke="#111" stroke-width="1.5"/>
-        <g class="tir">
-          <line x1="145" y1="145" x2="92" y2="84" stroke="#111" stroke-width="1.5"/>
-          <text x="88" y="78" text-anchor="end" font-size="24" font-weight="700" fill="#111" stroke="#fff" stroke-width="6" paint-order="stroke" data-i18n="cible.score">10,9</text>
-        </g>
-      </g>
+    <!-- Photo d'accueil et couloirs de tir. Photos, auteurs et licences : contenu.js > credits. -->
+    <img class="hero-photo" src="assets/decor/chateau-frontenac.jpg" alt="" width="1920" height="1229">
+    <svg class="scene" viewBox="0 0 1440 130" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <rect class="s-sol" width="1440" height="130"/>
+      <g class="s-couloirs"><line x1="-196" y1="0" x2="-610" y2="130"/><line x1="-80.5" y1="0" x2="-460" y2="130"/><line x1="35" y1="0" x2="-310" y2="130"/><line x1="150.5" y1="0" x2="-160" y2="130"/><line x1="266" y1="0" x2="-10" y2="130"/><line x1="381.5" y1="0" x2="140" y2="130"/><line x1="497" y1="0" x2="290" y2="130"/><line x1="612.5" y1="0" x2="440" y2="130"/><line x1="728" y1="0" x2="590" y2="130"/><line x1="843.5" y1="0" x2="740" y2="130"/><line x1="959" y1="0" x2="890" y2="130"/><line x1="1074.5" y1="0" x2="1040" y2="130"/><line x1="1305.5" y1="0" x2="1340" y2="130"/><line x1="1421" y1="0" x2="1490" y2="130"/><line x1="1536.5" y1="0" x2="1640" y2="130"/><line x1="1652" y1="0" x2="1790" y2="130"/><line x1="1767.5" y1="0" x2="1940" y2="130"/></g>
+      <line class="s-axe" x1="1190" y1="0" x2="1190" y2="130" pathLength="1"/>
+      <g class="s-num"><rect x="118.596" y="66" width="60" height="42"/><text x="148.596" y="98">1</text><rect x="257.45" y="66" width="60" height="42"/><text x="287.45" y="98">2</text><rect x="396.304" y="66" width="60" height="42"/><text x="426.304" y="98">3</text><rect x="535.158" y="66" width="60" height="42"/><text x="565.158" y="98">4</text><rect x="674.012" y="66" width="60" height="42"/><text x="704.012" y="98">5</text><rect x="812.865" y="66" width="60" height="42"/><text x="842.865" y="98">6</text><rect x="951.719" y="66" width="60" height="42"/><text x="981.719" y="98">7</text><rect x="1090.57" y="66" width="60" height="42"/><text x="1120.57" y="98">8</text><rect x="1229.43" y="66" width="60" height="42"/><text x="1259.43" y="98">9</text><rect x="1368.28" y="66" width="60" height="42"/><text x="1398.28" y="98">10</text></g>
     </svg>
     <div class="wrap">
       <div class="kicker" data-i18n="kicker">Championnat national junior canadien de tir</div>
-      <h1><span data-i18n="slogan">Vise juste</span><span class="point">.</span></h1>
+      <h1><span data-i18n="slogan">Tous sur la ligne</span><span class="point">.</span></h1>
       <div class="stripes" aria-hidden="true"></div>
       <p class="meta" id="meta"></p>
       <div class="count" id="compte" hidden>
@@ -62,7 +51,7 @@
         <a class="btn primary" href="#horaire"><span data-i18n="btn.horaire">Horaire</span><span aria-hidden="true">→</span></a>
         <a class="btn primary" href="#resultats"><span><span class="live-dot" aria-hidden="true"></span><span data-i18n="btn.resultats">Résultats en direct</span></span><span aria-hidden="true">→</span></a>
         <a class="btn" href="#photos"><span data-i18n="btn.photos">Voir les photos</span><span aria-hidden="true">→</span></a>
-        <a class="btn" href="#cartes"><span data-i18n="btn.cartes">Voir les cartes</span><span aria-hidden="true">→</span></a>
+        <a class="btn" href="cartes.html"><span data-i18n="btn.cartes">Voir les cartes</span><span aria-hidden="true">→</span></a>
       </div>
     </div>
   </div>
@@ -84,6 +73,11 @@
     </div>
   </section>
 
+  <div class="duo">
+    <a class="carabine" href="#resultats"><img src="assets/decor/carabine.jpg" alt="" loading="lazy" width="1000" height="667"><span data-i18n="duo.carabine">Carabine à air</span></a>
+    <a class="pistolet" href="#resultats"><img src="assets/decor/pistolet.jpg" alt="" loading="lazy" width="1000" height="667"><span data-i18n="duo.pistolet">Pistolet à air</span></a>
+  </div>
+
   <section id="resultats">
     <div class="wrap">
       <div class="step" data-i18n="res.etape">Pendant</div>
@@ -101,6 +95,8 @@
     </div>
   </section>
 
+  <div class="bande"><img src="assets/decor/champ-10m.jpg" alt="" loading="lazy" width="1920" height="893"></div>
+
   <section id="photos">
     <div class="wrap">
       <div class="step" data-i18n="photos.etape">Après</div>
@@ -113,14 +109,17 @@
   </section>
 
   <section id="cartes">
-    <div class="wrap">
-      <div class="step" data-i18n="cartes.etape">Collection</div>
-      <h2 data-i18n="cartes.titre">Les cartes des athlètes</h2>
-      <p class="lead" data-i18n="cartes.intro">Une carte par athlète, publiée avec l'accord de ses parents.</p>
-      <input class="filter" id="cartes-q" type="search" autocomplete="off" data-i18n-placeholder="cartes.chercher" data-i18n-aria-label="cartes.chercher" placeholder="Chercher une carte" aria-label="Chercher une carte">
-      <div class="cards" id="cards"></div>
+    <div class="wrap vitrine">
+      <div>
+        <div class="step" data-i18n="cartes.etape">Collection</div>
+        <h2 data-i18n="cartes.titre">Les cartes des athlètes</h2>
+        <p class="lead" data-i18n="cartes.invite">Chaque athlète a sa carte, en action d'un côté, de profil de l'autre.</p>
+        <a class="btn" href="cartes.html"><span data-i18n="cartes.bouton">Voir les cartes des athlètes</span><span aria-hidden="true">→</span></a>
+      </div>
+      <a class="eventail" href="cartes.html" tabindex="-1" aria-hidden="true"><span class="c1"><img src="assets/decor/pistolet.jpg" alt="" loading="lazy"></span><span class="c2"><img src="assets/decor/quebec-soir.jpg" alt="" loading="lazy"></span><span class="c3"><img src="assets/decor/carabine.jpg" alt="" loading="lazy"></span></a>
     </div>
   </section>
+  <div class="bande fin"><img src="assets/decor/quebec-soir.jpg" alt="" loading="lazy" width="1920" height="768"><p data-i18n="fin">Rendez-vous à Québec</p></div>
 </main>
 
 <footer>
@@ -128,6 +127,7 @@
     <strong data-i18n="partenaires">Partenaires</strong>
     <div class="partners" id="partners"></div>
     <p id="contact"></p>
+    <p class="credits" id="credits"></p>
   </div>
 </footer>
 
