@@ -143,21 +143,19 @@
 
   // --- Contenu de l'événement ---
   var ev = C.evenement || {};
-  // « Jeudi 25 mars » -> le numéro du jour en grand. Sans numéro, le texte reste tel quel.
-  function jour(texte) {
-    var m = /^(.*?)(\d+)(.*)$/.exec(texte || '');
-    return m ? [m[1], n('b', {}, m[2]), m[3]] : val(texte);
-  }
   function afficherContenu() {
     if (C.demo === false && $('demo')) $('demo').remove();
     if (ev.sigle) $('sigle').textContent = tr(ev.sigle);
     if ($('meta')) remplir($('meta'), tr(ev.lieu) && tr(ev.dates) ? t('meta', { d: tr(ev.dates), l: tr(ev.lieu) }) : [val(ev.lieu), ' · ', val(ev.dates)]);
+    var publie = (C.horaire || []).some(function (j) { return (j.moments || []).length; });
     if ($('horaire-grid')) remplir($('horaire-grid'), (C.horaire || []).map(function (j) {
       var m = j.moments || [];
-      return n('div', {}, [n('h3', {}, jour(tr(j.jour))), m.length ? n('ul', {}, m.map(function (x) {
+      return n('div', {}, [n('h3', {}, val(j.jour)), m.length ? n('ul', {}, m.map(function (x) {
         return n('li', {}, [n('b', {}, val(x.heure)), ' ', val(x.quoi)]);
-      })) : n('p', {}, val(null))]);
+      })) : publie ? n('p', {}, val(null)) : null]);
     }));
+    // La note disparaît dès qu'un jour a des heures ; un jour encore vide affiche alors « [À confirmer] ».
+    if ($('horaire-note')) $('horaire-note').hidden = publie;
     if ($('infos-grid')) remplir($('infos-grid'), (C.infos || []).map(function (b) {
       var texte = tr(b.texte);
       return n('div', {}, [n('h3', {}, val(b.titre)), n('p', {}, texte ? texte : [val(null), ' ', tr(b.aide) || ''])]);
