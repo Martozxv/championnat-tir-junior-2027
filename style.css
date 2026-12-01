@@ -197,3 +197,12 @@ section,.hero,.entete,footer,.duo{position:relative}
   .serie{width:74px}
   .cards{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 }
+.grand.long{font-size:78px}
+.sans-series .serie,.sans-club .club,.sans-prov .prov{display:none}
+#cartes-plus{margin:32px auto 0;background:var(--ink);color:#fff;padding-left:40px;padding-right:40px}
+#cartes-plus:not([hidden]){display:block}
+/* La liste des résultats défile dans son cadre (environ 9 lignes) ; les titres du tableau restent en haut. */
+.liste{max-height:min(580px,68vh);overflow-y:auto;background:var(--paper);scrollbar-color:var(--bleu) var(--grey)}
+#table-res thead th{position:sticky;top:0;z-index:1;background:var(--paper);box-shadow:0 1.5px 0 var(--ink);border-bottom:0}
+.etale .chip{border-radius:0}
+#table-res{border-collapse:separate;border-spacing:0}

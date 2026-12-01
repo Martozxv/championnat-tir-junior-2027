@@ -13,7 +13,7 @@ Les données affichées sont fictives tant que `demo: true` dans `contenu.js`.
 
 ## Tester
 - Ouvrir `index.html` dans un navigateur.
-- `node tests/csv.test.js` doit afficher « CSV OK », « CARTES OK », « PHOTOS OK », « SECURITE OK » et « I18N OK ».
+- `node tests/csv.test.js` doit afficher « CSV OK », « CARTES OK », « PHOTOS OK », « SECURITE OK » et « SYNCHRO OK » et « I18N OK ».
 
 ## Sécurité
 - Le site est statique : pas de serveur, pas de connexion, pas de base de données, aucun secret dans le code.

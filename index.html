@@ -88,10 +88,12 @@
       </div>
       <div>
       <input class="filter" id="res-q" type="search" autocomplete="off" data-i18n-placeholder="res.chercher" data-i18n-aria-label="res.chercher" placeholder="Chercher un athlète ou un club" aria-label="Chercher un athlète ou un club">
-      <table>
-        <thead><tr><th>#</th><th data-i18n="res.athlete">Athlète</th><th class="hide-sm">Club</th><th data-i18n="res.prov">Prov.</th><th class="serie">S1</th><th class="serie">S2</th><th class="serie">S3</th><th class="serie">S4</th><th class="serie">S5</th><th class="serie">S6</th><th class="score">Total</th></tr></thead>
+      <div class="liste" id="res-liste" tabindex="0" role="region" data-i18n-aria-label="res.liste" aria-label="Liste des résultats">
+      <table id="table-res">
+        <thead><tr><th>#</th><th data-i18n="res.athlete">Athlète</th><th class="hide-sm club">Club</th><th class="prov" data-i18n="res.prov">Prov.</th><th class="serie">S1</th><th class="serie">S2</th><th class="serie">S3</th><th class="serie">S4</th><th class="serie">S5</th><th class="serie">S6</th><th class="score">Total</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+      </div>
       </div>
     </div>
   </section>

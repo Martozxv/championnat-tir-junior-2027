@@ -1,6 +1,6 @@
 // Test du lecteur CSV et des traductions de site.js, sans navigateur : node tests/csv.test.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const el = () => ({ innerHTML: '', textContent: '', children: [], dataset: {}, value: '', addEventListener() {}, append() {}, setAttribute() {}, remove() {} });
+const el = () => ({ classList: { toggle() {} }, innerHTML: '', textContent: '', children: [], dataset: {}, value: '', addEventListener() {}, append() {}, setAttribute() {}, remove() {} });
 global.window = {};
 eval(fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'));
 global.document = { getElementById: el, createElement: el, querySelectorAll: () => [], addEventListener() {}, documentElement: {} };
@@ -77,6 +77,21 @@ for (const mauvais of ['javascript:alert(1)', 'data:text/html,x', 'http://exempl
   assert.ok(im.src.startsWith('assets/photos/') && im.lien.startsWith('assets/photos/'), mauvais);
 }
 console.log('SECURITE OK');
+
+// Copies périmées de Google : écartées, sauf si elles persistent.
+const A = 'Nom,Consentement\nA,oui', B = A + '\nB,oui', D = B + '\nC,oui';
+let m = S.nouvelleMemoire();
+assert.deepStrictEqual([A, B, A, B, A, A, B, D, A, B, D].map(x => S.accepter(m, x)), [true, true, false, true, false, false, true, true, false, false, true]);
+assert.strictEqual(m.courant, D);
+assert.deepStrictEqual([1, 2, 3, 4, 5, 6].map(() => S.accepter(m, B)), [false, false, false, false, false, true]); // retour en arrière voulu
+const ver = (n, x) => 'Nom,Consentement,Version ' + n + '\n' + x;
+m = S.nouvelleMemoire();
+assert.strictEqual(S.versionDe(ver(1796143000, 'A')), 1796143000);
+assert.strictEqual(S.versionDe('Nom,Version\nA,Version 1796143000'), 0);
+// La copie intermédiaire jamais vue arrive après la plus récente : écartée grâce à la version.
+assert.deepStrictEqual([A, ver(1796143300, 'C,oui'), ver(1796143200, 'B,oui'), A].map(x => S.accepter(m, x)), [true, true, false, false]);
+assert.strictEqual(S.accepter(m, ver(1796143400, 'B,non')), true); // consentement retiré : accepté tout de suite
+console.log('SYNCHRO OK');
 
 // Langue lue dans ?lang=en, variables remplacées, clés identiques dans chaque langue.
 assert.strictEqual(S.t('photos.lien', { n: 2 }), 'Photo 2 · full size');

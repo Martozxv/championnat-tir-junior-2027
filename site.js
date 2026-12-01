@@ -173,18 +173,19 @@
     }));
   }
   function contient(q, champs) { q = norm(q); return !q || champs.some(function (x) { return norm(x).indexOf(q) >= 0; }); }
-  var listeCartes = C.cartes || [], retournees = {};
+  var listeCartes = C.cartes || [], retournees = {}, LOT = 24, cartesMontrees = LOT;
   function afficherCartes() {
     if (!$('cards')) return;
     var toutes = listeCartes.filter(function (c) { return c.consentement === true; });
     var q = $('cartes-q').value;
     $('cartes-q').hidden = toutes.length < 2;
     var cartes = toutes.filter(function (c) { return contient(q, [c.nom, c.province, c.dossard, terme(c.epreuve)]); });
+    if ($('cartes-plus')) $('cartes-plus').hidden = cartes.length <= cartesMontrees;
     remplir($('cards'), !toutes.length ? n('p', { class: 'lead' }, t('cartes.bientot'))
-      : !cartes.length ? n('p', { class: 'lead' }, t('cartes.aucune')) : cartes.map(function (c) {
+      : !cartes.length ? n('p', { class: 'lead' }, t('cartes.aucune')) : cartes.slice(0, cartesMontrees).map(function (c) {
       var cle = c.dossard + '|' + c.nom, verso = retournees[cle] === true;
       function face(classe, src, legende, corps) {
-        return n('div', { class: 'face ' + classe }, [n('div', { class: 'pic' }, [].concat(src ? n('img', { src: src, alt: '', loading: 'lazy' }) : [n('b', { class: 'grand', 'aria-hidden': 'true' }, c.dossard || '—'), n('span', { class: 'legende' }, legende)],
+        return n('div', { class: 'face ' + classe }, [n('div', { class: 'pic' }, [].concat(src ? n('img', { src: src, alt: '', loading: 'lazy' }) : [n('b', { class: String(c.dossard).length > 4 ? 'grand long' : 'grand', 'aria-hidden': 'true' }, c.dossard || '—'), n('span', { class: 'legende' }, legende)],
           c.dossard && src ? n('span', { class: 'num' }, c.dossard) : null)), n('div', { class: 'body' }, corps)]);
       }
       function ligne(nom, valeur) { return valeur ? [n('dt', {}, nom), n('dd', {}, valeur)] : []; }
@@ -204,6 +205,8 @@
     }));
   }
 
+  if ($('cartes-plus')) $('cartes-plus').addEventListener('click', function () { cartesMontrees += LOT; afficherCartes(); });
+
   // Lit un CSV publié. Sans cookies (credentials: 'omit'), et jusqu'à 3 essais d'affilée : dans un navigateur,
   // Google redirige de temps en temps une lecture vers sa page de connexion, ce qui la fait échouer (environ 1 sur 10 mesurée).
   function lireCsv(url, essai) {
@@ -219,23 +222,49 @@
         return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return lireCsv(url, essai + 1); });
       });
   }
+  // Pendant environ 5 minutes après une modification, Google sert au hasard l'ancienne ou la nouvelle copie, sans dire laquelle.
+  // Le 1er décembre, 100 participants apparaissaient et disparaissaient d'une lecture à l'autre. accepter() écarte les copies périmées :
+  // 1. avec le titre de colonne « Version 1796143000 » que la feuille tamponne à chaque modification : une version plus petite est périmée ;
+  // 2. sans version : une copie déjà vue puis remplacée est périmée.
+  // Dans les deux cas, la même réponse obstinée finit par être acceptée (retour en arrière voulu dans la feuille).
+  function nouvelleMemoire() { return { courant: null, version: 0, vues: [], suite: 0 }; }
+  function versionDe(texte) { var m = /(?:^|,)"?Version (\d{9,11})"?(?:,|$)/i.exec(String(texte).replace(/^\uFEFF/, '').split(/[\r\n]/)[0]); return m ? Number(m[1]) : 0; }
+  function accepter(mem, texte) {
+    if (texte === mem.courant) { mem.suite = 0; return true; }
+    var v = versionDe(texte), plusRecente = v > mem.version;
+    var perimee = mem.courant !== null && !plusRecente && (v < mem.version || mem.vues.indexOf(texte) >= 0);
+    if (perimee && ++mem.suite < (mem.version ? 12 : 6)) return false;
+    if (mem.courant !== null) mem.vues = mem.vues.filter(function (x) { return x !== texte; }).concat(mem.courant).slice(-12);
+    mem.courant = texte;
+    mem.version = v;
+    mem.suite = 0;
+    return true;
+  }
   // Lit un onglet tout de suite, puis en boucle, et aussi quand le visiteur revient sur la page ou retrouve le réseau.
   // reussi(texte, change) : change est faux si l'onglet est identique à la lecture précédente.
   var relances = [];
   function suivre(url, reussi, echec) {
-    var minuterie, enCours = false, dernier = null, debut = 0;
+    var minuterie, enCours = false, mem = nouvelleMemoire(), dernier = null, debut = 0, lectures = 0;
     function lire() {
       if (enCours) return;
       enCours = true;
       debut = Date.now();
       clearTimeout(minuterie);
       lireCsv(url)
-        .then(function (texte) { reussi(texte, texte !== dernier); dernier = texte; })
+        .then(function (texte) {
+          // Copie périmée : on garde ce qui est affiché.
+          if (!accepter(mem, texte)) { reussi(dernier, false); return; }
+          // Une réponse illisible (page de connexion, feuille vide) fait échouer reussi() : elle n'entre pas dans la mémoire.
+          var avant = dernier;
+          try { reussi(texte, texte !== dernier); dernier = texte; } catch (e) { mem = nouvelleMemoire(); if (avant !== null) accepter(mem, avant); throw e; }
+        })
         .catch(function () { echec(); })
         .finally(function () {
           var s = Number((C.resultats || {}).rafraichirSecondes);
           enCours = false;
-          minuterie = setTimeout(lire, (Number.isFinite(s) && s >= 15 ? s : 60) * 1000);
+          // Deux relectures rapides au départ : si la première copie était périmée, la bonne arrive vite.
+          lectures++;
+          minuterie = setTimeout(lire, lectures < 3 ? 6000 : (Number.isFinite(s) && s >= 15 ? s : 60) * 1000);
         });
     }
     // Au plus une relance par 10 s : une page qui alterne visible/masquée ne doit pas inonder Google.
@@ -256,18 +285,28 @@
     if (!choixVisiteur || epreuves.indexOf(choisie) < 0) choisie = epreuves.filter(function (e) { return lignes.some(function (r) { return r.epreuve === e; }); })[0] || epreuves[0] || null;
     remplir($('chips'), epreuves.map(function (e) {
       var b = n('button', { class: 'chip', type: 'button', 'aria-pressed': String(e === choisie) }, terme(e));
-      b.addEventListener('click', function () { choisie = e; choixVisiteur = true; afficherResultats(); });
+      b.addEventListener('click', function () { choisie = e; choixVisiteur = true; afficherResultats(); if ($('res-liste')) $('res-liste').scrollTop = 0; });
       return b;
     }));
     var q = $('res-q').value;
     var tous = lignes.filter(function (r) { return r.epreuve === choisie; })
       .sort(function (a, b) { return nombre(b.total) - nombre(a.total) || 0; })
       .map(function (r, i) { return { r: r, rang: i + 1 }; });
+    // Totaux égaux : même rang. Le site ne départage pas, la règle (série, mouches) appartient aux juges.
+    tous.forEach(function (x, i) { if (i && nombre(x.r.total) === nombre(tous[i - 1].r.total)) x.rang = tous[i - 1].rang; });
+    // Une colonne entièrement vide dans cette épreuve est cachée.
+    function vide(f) { return tous.length > 0 && !tous.some(function (x) { return f(x.r); }); }
+    var table = $('table-res');
+    if (table) {
+      table.classList.toggle('sans-series', vide(function (r) { return r.series.some(Boolean); }));
+      table.classList.toggle('sans-club', vide(function (r) { return r.club; }));
+      table.classList.toggle('sans-prov', vide(function (r) { return r.province; }));
+    }
     var rangs = tous.filter(function (x) { return contient(q, [x.r.athlete, x.r.club, x.r.province]); });
     remplir($('rows'), rangs.length ? rangs.map(function (x) {
       var r = x.r, petites = r.series.filter(Boolean).join(' · ');
       return n('tr', {}, [n('td', { class: 'rank' }, x.rang), n('td', {}, [r.athlete, petites ? n('small', { class: 'series-sm' }, petites) : null]),
-        n('td', { class: 'hide-sm' }, r.club), n('td', {}, r.province)]
+        n('td', { class: 'hide-sm club' }, r.club), n('td', { class: 'prov' }, r.province)]
         .concat(r.series.map(function (s) { return n('td', { class: 'serie' }, s); }), n('td', { class: 'score' }, r.total)));
     }) : n('tr', {}, n('td', { colspan: '11' }, t(tous.length ? 'res.aucun' : 'res.vide'))));
     afficherEtat();
@@ -322,7 +361,7 @@
 
   // --- Changement de langue : tout est réaffiché, sans recharger la page ---
   if ($('res-q')) $('res-q').addEventListener('input', afficherResultats);
-  if ($('cartes-q')) $('cartes-q').addEventListener('input', afficherCartes);
+  if ($('cartes-q')) $('cartes-q').addEventListener('input', function () { cartesMontrees = LOT; afficherCartes(); });
 
   // --- Repère dans le menu : la section visible est soulignée ---
   if ('IntersectionObserver' in window && !document.querySelector('nav a[aria-current="page"]')) {
@@ -372,5 +411,5 @@
   if ($('rows') && R.urlCsv) { traduirePage(); afficherContenu(); afficherCartes(); afficherPhotos(); charger(); }
   else { lignes = R.exemple || []; toutAfficher(); }
 
-  window.SITE = { parseCsv: parseCsv, lignesDepuisCsv: lignesDepuisCsv, cartesDepuisCsv: cartesDepuisCsv, photosDepuisCsv: photosDepuisCsv, image: image, galerieOuverte: galerieOuverte, t: t };
+  window.SITE = { parseCsv: parseCsv, lignesDepuisCsv: lignesDepuisCsv, cartesDepuisCsv: cartesDepuisCsv, photosDepuisCsv: photosDepuisCsv, image: image, galerieOuverte: galerieOuverte, accepter: accepter, nouvelleMemoire: nouvelleMemoire, versionDe: versionDe, t: t };
 })();
