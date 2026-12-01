@@ -6,7 +6,8 @@ window.CONTENU = {
   termes: {},
   resultats: { urlCsv: "hostile-resultats.csv", rafraichirSecondes: 60, exemple: [] },
   photosCsv: "hostile-photos.csv",
-  photos: {},
+  photosAutorisees: true, // galerie ouverte, pour que les liens hostiles soient vraiment affichés
+  photos: [],
   cartesCsv: "hostile-athletes.csv",
   cartes: [],
   partenaires: []

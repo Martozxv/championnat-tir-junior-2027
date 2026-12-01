@@ -72,15 +72,24 @@
     return lignes.slice(0, 2001).map(function (r) { return r.slice(0, 20).map(function (x) { return x.slice(0, 500); }); });
   }
   function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase(); }
-  // Retourne des lignes [epreuve, athlete, club, province, total] à partir du CSV du Google Sheet.
+  // Retourne des lignes { epreuve, athlete, club, province, series: [6], total } à partir du CSV du Google Sheet.
+  // Les séries sont facultatives ; un total vide est calculé à partir des séries.
   function lignesDepuisCsv(texte) {
-    var tab = parseCsv(texte);
-    var tete = (tab[0] || []).map(norm);
-    var cols = ['epreuve', 'athlete', 'club', 'province', 'total'].map(function (n) { return tete.indexOf(n); });
-    if (cols[0] < 0 || cols[1] < 0 || cols[4] < 0) throw new Error('Colonnes manquantes : il faut au moins Épreuve, Athlète et Total.');
+    var tab = parseCsv(texte), tete = (tab[0] || []).map(norm);
+    function col(nom) { return tete.indexOf(nom); }
+    var k = { epreuve: col('epreuve'), athlete: col('athlete'), club: col('club'), province: col('province'), total: col('total') };
+    var ks = [1, 2, 3, 4, 5, 6].map(function (i) { return col('serie ' + i); });
+    if (k.epreuve < 0 || k.athlete < 0 || (k.total < 0 && ks.every(function (x) { return x < 0; }))) throw new Error('Colonnes manquantes : il faut Épreuve, Athlète et Total ou des séries.');
     return tab.slice(1).map(function (r) {
-      return cols.map(function (k) { return k < 0 ? '' : (r[k] || '').trim(); });
-    }).filter(function (r) { return r[0] && r[1]; });
+      function v(i) { return i < 0 ? '' : (r[i] || '').trim(); }
+      var series = ks.map(v);
+      return { epreuve: v(k.epreuve), athlete: v(k.athlete), club: v(k.club), province: v(k.province), series: series, total: v(k.total) || somme(series) };
+    }).filter(function (l) { return l.epreuve && l.athlete; });
+  }
+  // somme(['98', '97,5']) -> '195,5'. Vide si aucune série n'est un nombre.
+  function somme(series) {
+    var x = series.filter(function (s) { return s !== ''; }).map(nombre).filter(Number.isFinite);
+    return x.length ? String(Math.round(x.reduce(function (a, b) { return a + b; }, 0) * 10) / 10).replace('.', ',') : '';
   }
   // image('047.jpg', 'assets/athletes/') -> { src: adresse à afficher, lien: adresse à ouvrir }, ou null si vide.
   // Accepte un nom de fichier (cherché dans le dossier), un lien https direct, ou un lien de partage Google Drive.
@@ -92,30 +101,31 @@
     // Un lien de partage Drive n'est pas une image : on affiche sa vignette et on ouvre le fichier au clic.
     return drive ? { src: 'https://drive.google.com/thumbnail?id=' + drive[1] + '&sz=w1200', lien: v } : { src: v, lien: v };
   }
-  // Retourne { dossard: [images] } à partir du CSV de l'onglet Photos (colonnes Dossard et Photo).
+  // Retourne [images] à partir de la colonne Photo de l'onglet Photos, sans doublons.
   function photosDepuisCsv(texte) {
-    var tab = parseCsv(texte), sortie = {};
-    var tete = (tab[0] || []).map(norm), d = tete.indexOf('dossard'), p = tete.indexOf('photo');
-    if (d < 0 || p < 0) throw new Error('Colonnes manquantes : il faut Dossard et Photo.');
-    tab.slice(1).forEach(function (r) {
-      var n = Number((r[d] || '').trim()), img = image(r[p], 'assets/photos/');
-      if (!(r[d] || '').trim() || !Number.isInteger(n) || n < 0 || !img) return;
-      (sortie[n] = sortie[n] || []).push(img);
+    var tab = parseCsv(texte), vues = {};
+    var p = (tab[0] || []).map(norm).indexOf('photo');
+    if (p < 0) throw new Error('Colonne manquante : il faut Photo.');
+    return tab.slice(1).map(function (r) { return image(r[p], 'assets/photos/'); }).filter(function (img) {
+      if (!img || Object.hasOwn(vues, img.src)) return false;
+      vues[img.src] = true;
+      return true;
     });
-    return sortie;
   }
+  // La galerie ne s'ouvre que si contenu.js dit explicitement true. Toute autre valeur la garde fermée.
+  function galerieOuverte(contenu) { return contenu.photosAutorisees === true; }
   // Retourne des cartes à partir du CSV de l'onglet Athlètes. Une ligne sans « oui » dans Consentement est ignorée.
   function cartesDepuisCsv(texte) {
     var tab = parseCsv(texte);
     var tete = (tab[0] || []).map(norm);
     function col(n) { return tete.indexOf(n); }
-    var k = { nom: col('nom'), dossard: col('dossard'), province: col('province'), epreuve: col('epreuve'), meilleur: col('meilleur'), photo: col('photo'), consentement: col('consentement') };
+    var k = { nom: col('nom'), dossard: col('dossard'), province: col('province'), epreuve: col('epreuve'), meilleur: col('meilleur'), photo: col('photo'), verso: col('photo verso'), club: col('club'), consentement: col('consentement') };
     if (k.nom < 0 || k.consentement < 0) throw new Error('Colonnes manquantes : il faut au moins Nom et Consentement.');
     return tab.slice(1).map(function (r) {
       function v(i) { return i < 0 ? '' : (r[i] || '').trim(); }
-      var img = image(v(k.photo), 'assets/athletes/'), photo = img && img.src;
+      var img = image(v(k.photo), 'assets/athletes/'), dos = image(v(k.verso), 'assets/athletes/');
       return { nom: v(k.nom), dossard: v(k.dossard), province: v(k.province), epreuve: v(k.epreuve), meilleur: v(k.meilleur),
-        photo: photo || null, consentement: ['oui', 'yes'].indexOf(norm(v(k.consentement))) >= 0 };
+        club: v(k.club), photo: img ? img.src : null, photoVerso: dos ? dos.src : null, consentement: ['oui', 'yes'].indexOf(norm(v(k.consentement))) >= 0 };
     }).filter(function (c) { return c.nom; });
   }
   function nombre(s) { var n = Number(String(s).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : -Infinity; }
@@ -135,7 +145,14 @@
   var ev = C.evenement || {};
   function afficherContenu() {
     if (C.demo === false && $('demo')) $('demo').remove();
-    remplir($('meta'), [val(ev.lieu), ' · ', val(ev.dates)]);
+    if (ev.sigle) $('sigle').textContent = tr(ev.sigle);
+    remplir($('meta'), tr(ev.lieu) && tr(ev.dates) ? t('meta', { d: tr(ev.dates), l: tr(ev.lieu) }) : [val(ev.lieu), ' · ', val(ev.dates)]);
+    remplir($('horaire-grid'), (C.horaire || []).map(function (j) {
+      var m = j.moments || [];
+      return n('div', {}, [n('h3', {}, val(j.jour)), m.length ? n('ul', {}, m.map(function (x) {
+        return n('li', {}, [n('b', {}, val(x.heure)), ' ', val(x.quoi)]);
+      })) : n('p', {}, val(null))]);
+    }));
     remplir($('infos-grid'), (C.infos || []).map(function (b) {
       var texte = tr(b.texte);
       return n('div', {}, [n('h3', {}, val(b.titre)), n('p', {}, texte ? texte : [val(null), ' ', tr(b.aide) || ''])]);
@@ -149,12 +166,7 @@
     }));
   }
   function contient(q, champs) { q = norm(q); return !q || champs.some(function (x) { return norm(x).indexOf(q) >= 0; }); }
-  var listeCartes = C.cartes || [], cartesPretes = true;
-  // Photos permises seulement si le dossard est dans la liste des athlètes et que toutes ses lignes disent « oui ».
-  function photosPermises(dossard, athletes) {
-    var siens = athletes.filter(function (c) { return /^\d+$/.test(String(c.dossard)) && Number(c.dossard) === Number(dossard); });
-    return siens.length > 0 && siens.every(function (c) { return c.consentement === true; });
-  }
+  var listeCartes = C.cartes || [], retournees = {};
   function afficherCartes() {
     var toutes = listeCartes.filter(function (c) { return c.consentement === true; });
     var q = $('cartes-q').value;
@@ -162,13 +174,25 @@
     var cartes = toutes.filter(function (c) { return contient(q, [c.nom, c.province, c.dossard, terme(c.epreuve)]); });
     remplir($('cards'), !toutes.length ? n('p', { class: 'lead' }, t('cartes.bientot'))
       : !cartes.length ? n('p', { class: 'lead' }, t('cartes.aucune')) : cartes.map(function (c) {
-      var pic = c.photo ? n('img', { src: c.photo, alt: '', loading: 'lazy' }) : t('cartes.photo');
-      return n('article', { class: 'card' }, [
-        n('div', { class: 'pic' }, [pic, n('span', { class: 'num' }, c.dossard)]),
-        n('div', { class: 'body' }, [n('h3', {}, c.nom), n('dl', {}, [
-          n('dt', {}, t('cartes.province')), n('dd', {}, c.province),
-          n('dt', {}, t('cartes.epreuve')), n('dd', {}, terme(c.epreuve)),
-          n('dt', {}, t('cartes.meilleur')), n('dd', {}, c.meilleur)])])]);
+      var cle = c.dossard + '|' + c.nom, verso = retournees[cle] === true;
+      function face(classe, src, legende, corps) {
+        return n('div', { class: 'face ' + classe }, [n('div', { class: 'pic' }, [src ? n('img', { src: src, alt: '', loading: 'lazy' }) : legende,
+          c.dossard ? n('span', { class: 'num' }, c.dossard) : null]), n('div', { class: 'body' }, corps)]);
+      }
+      function ligne(nom, valeur) { return valeur ? [n('dt', {}, nom), n('dd', {}, valeur)] : []; }
+      var bouton = n('button', { class: 'flip', type: 'button' });
+      var carte = n('article', { class: 'card' }, [n('div', { class: 'inner' }, [
+        face('recto', c.photo, t('cartes.photo'), [n('h3', {}, c.nom), n('p', {}, [terme(c.epreuve), n('span', { class: 'tour' }, t('cartes.retourner'))])]),
+        face('verso', c.photoVerso, t('cartes.photoVerso'), [n('h3', {}, c.nom), n('dl', {}, [].concat(
+          ligne(t('cartes.province'), c.province), ligne(t('cartes.club'), c.club), ligne(t('cartes.epreuve'), terme(c.epreuve)), ligne(t('cartes.meilleur'), c.meilleur)))])
+      ]), bouton]);
+      function poser() {
+        carte.classList.toggle('tournee', verso);
+        bouton.setAttribute('aria-label', t(verso ? 'cartes.recto' : 'cartes.verso', { nom: c.nom }));
+      }
+      bouton.addEventListener('click', function () { verso = retournees[cle] = !verso; poser(); });
+      poser();
+      return carte;
     }));
   }
 
@@ -214,24 +238,29 @@
   document.addEventListener('visibilitychange', relancer);
   window.addEventListener('online', relancer);
   // --- Résultats ---
-  var R = C.resultats || {}, lignes = [], choisie = null, etat = 'exemple', derniereMaj = null;
+  var R = C.resultats || {}, lignes = [], choisie = null, choixVisiteur = false, etat = 'exemple', derniereMaj = null;
   function afficherResultats() {
-    var epreuves = [];
-    lignes.forEach(function (r) { if (epreuves.indexOf(r[0]) < 0) epreuves.push(r[0]); });
-    if (epreuves.indexOf(choisie) < 0) choisie = epreuves[0] || null;
+    // Les épreuves prévues, puis celles de la feuille qui n'y sont pas.
+    var epreuves = (C.epreuves || []).slice();
+    lignes.forEach(function (r) { if (epreuves.indexOf(r.epreuve) < 0) epreuves.push(r.epreuve); });
+    // Au départ : la première épreuve qui a des résultats. Ensuite, on respecte le choix du visiteur.
+    if (!choixVisiteur || epreuves.indexOf(choisie) < 0) choisie = epreuves.filter(function (e) { return lignes.some(function (r) { return r.epreuve === e; }); })[0] || epreuves[0] || null;
     remplir($('chips'), epreuves.map(function (e) {
       var b = n('button', { class: 'chip', type: 'button', 'aria-pressed': String(e === choisie) }, terme(e));
-      b.addEventListener('click', function () { choisie = e; afficherResultats(); });
+      b.addEventListener('click', function () { choisie = e; choixVisiteur = true; afficherResultats(); });
       return b;
     }));
     var q = $('res-q').value;
-    var tous = lignes.filter(function (r) { return r[0] === choisie; })
-      .sort(function (a, b) { return nombre(b[4]) - nombre(a[4]); })
-      .map(function (r, i) { return r.concat(i + 1); });
-    var rangs = tous.filter(function (r) { return contient(q, [r[1], r[2], r[3]]); });
-    remplir($('rows'), rangs.length ? rangs.map(function (r) {
-      return n('tr', {}, [n('td', { class: 'rank' }, r[5]), n('td', {}, r[1]), n('td', { class: 'hide-sm' }, r[2]), n('td', {}, r[3]), n('td', { class: 'score' }, r[4])]);
-    }) : n('tr', {}, n('td', { colspan: '5' }, t(tous.length ? 'res.aucun' : 'res.vide'))));
+    var tous = lignes.filter(function (r) { return r.epreuve === choisie; })
+      .sort(function (a, b) { return nombre(b.total) - nombre(a.total) || 0; })
+      .map(function (r, i) { return { r: r, rang: i + 1 }; });
+    var rangs = tous.filter(function (x) { return contient(q, [x.r.athlete, x.r.club, x.r.province]); });
+    remplir($('rows'), rangs.length ? rangs.map(function (x) {
+      var r = x.r, petites = r.series.filter(Boolean).join(' · ');
+      return n('tr', {}, [n('td', { class: 'rank' }, x.rang), n('td', {}, [r.athlete, petites ? n('small', { class: 'series-sm' }, petites) : null]),
+        n('td', { class: 'hide-sm' }, r.club), n('td', {}, r.province)]
+        .concat(r.series.map(function (s) { return n('td', { class: 'serie' }, s); }), n('td', { class: 'score' }, r.total)));
+    }) : n('tr', {}, n('td', { colspan: '11' }, t(tous.length ? 'res.aucun' : 'res.vide'))));
     afficherEtat();
   }
   function afficherEtat() {
@@ -252,43 +281,26 @@
     });
   }
 
-  // --- Photos ---
-  // Photos écrites dans contenu.js : mêmes règles que celles du Google Sheet.
-  var photos = {}, photosPretes = true, dossardAffiche = null;
-  Object.keys(C.photos || {}).forEach(function (k) {
-    var n = Number(k), liste = Array.isArray(C.photos[k]) ? C.photos[k] : [];
-    if (Number.isInteger(n)) photos[n] = liste.map(function (x) { return image(x, 'assets/photos/'); }).filter(Boolean);
-  });
-  var bib = $('bib'), err = $('bib-error'), grille = $('photo-grid');
-  bib.addEventListener('input', function () { err.textContent = ''; });
+  // --- Photos : galerie ouverte à tous, affichée seulement si contenu.js l'autorise ---
+  var PAR_PAGE = 24, montrees = PAR_PAGE, photosPretes = !C.photosCsv;
+  var photos = (Array.isArray(C.photos) ? C.photos : []).map(function (x) { return image(x, 'assets/photos/'); }).filter(Boolean);
   function afficherPhotos() {
-    var v = dossardAffiche;
-    if (v === null) return;
-    remplir(grille, []);
-    err.textContent = '';
-    // Un des deux onglets n'est pas encore lu : aucune photo, puisque le consentement est inconnu.
-    if (!photosPretes || !cartesPretes) { err.textContent = t('photos.indispo'); return; }
-    if (!Object.keys(photos).length) { err.textContent = t('photos.apres'); return; }
-    // Même message avec ou sans refus : le site ne révèle pas qui a refusé.
-    var liste = photosPermises(v, listeCartes) ? photos[Number(v)] || [] : [];
-    if (!liste.length) { err.textContent = t('photos.aucune'); return; }
-    remplir(grille, liste.map(function (img, i) {
-      var externe = /^https:/i.test(img.lien);
-      var attributs = externe ? { href: img.lien, target: '_blank', rel: 'noopener noreferrer' } : { href: img.lien, download: '' };
-      return n('a', attributs, [n('img', { src: img.src, alt: '', loading: 'lazy' }), n('span', {}, t('photos.lien', { n: i + 1 }))]);
+    var liste = galerieOuverte(C) ? photos : [];
+    $('photo-etat').textContent = liste.length ? '' : galerieOuverte(C) && !photosPretes ? t('photos.indispo') : t('photos.apres');
+    $('photo-etat').hidden = liste.length > 0;
+    remplir($('photo-grid'), liste.slice(0, montrees).map(function (img, i) {
+      // Une photo illisible (lien mort, partage Drive refusé) disparaît au lieu de montrer une image cassée.
+      var im = n('img', { src: img.src, alt: '', loading: 'lazy' });
+      var a = n('a', { href: img.lien, target: '_blank', rel: 'noopener noreferrer' }, [im, n('span', {}, t('photos.lien', { n: i + 1 }))]);
+      im.addEventListener('error', function () { a.hidden = true; });
+      return a;
     }));
+    $('photo-plus').hidden = liste.length <= montrees;
   }
-  $('photo-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var v = bib.value.trim();
-    remplir(grille, []);
-    dossardAffiche = /^\d{1,4}$/.test(v) ? v : null;
-    if (dossardAffiche === null) err.textContent = t('photos.erreur'); else afficherPhotos();
-  });
-  // L'onglet Photos change : la recherche déjà affichée se met à jour. En panne, on garde ce qui a été lu.
-  if (C.photosCsv) {
-    photos = {};
-    photosPretes = false;
+  $('photo-plus').addEventListener('click', function () { montrees += PAR_PAGE; afficherPhotos(); });
+  // Galerie fermée : l'onglet n'est même pas lu. En panne, on garde ce qui a été lu.
+  if (C.photosCsv && galerieOuverte(C)) {
+    photos = [];
     suivre(C.photosCsv, function (texte, change) {
       if (!change) return;
       photos = photosDepuisCsv(texte);
@@ -328,7 +340,7 @@
   }
   compteARebours();
 
-  function toutAfficher() { traduirePage(); afficherContenu(); afficherCartes(); afficherResultats(); err.textContent = ''; afficherPhotos(); }
+  function toutAfficher() { traduirePage(); afficherContenu(); afficherCartes(); afficherResultats(); afficherPhotos(); }
   $('lang').addEventListener('click', function () {
     langue = permises.filter(function (l) { return l !== langue; })[0] || langue;
     try { localStorage.setItem('langue', langue); } catch (e) { /* stockage bloqué : la langue ne sera pas retenue */ }
@@ -340,17 +352,14 @@
   // ensuite, une panne garde la dernière liste lue.
   if (C.cartesCsv) {
     listeCartes = [];
-    cartesPretes = false;
     suivre(C.cartesCsv, function (texte, change) {
       if (!change) return;
       listeCartes = cartesDepuisCsv(texte);
-      cartesPretes = true;
       afficherCartes();
-      afficherPhotos(); // un consentement ajouté ou retiré change aussi les photos
     }, function () {});
   }
-  if (R.urlCsv) { traduirePage(); afficherContenu(); afficherCartes(); charger(); }
+  if (R.urlCsv) { traduirePage(); afficherContenu(); afficherCartes(); afficherPhotos(); charger(); }
   else { lignes = R.exemple || []; toutAfficher(); }
 
-  window.SITE = { parseCsv: parseCsv, lignesDepuisCsv: lignesDepuisCsv, cartesDepuisCsv: cartesDepuisCsv, photosDepuisCsv: photosDepuisCsv, image: image, photosPermises: photosPermises, t: t };
+  window.SITE = { parseCsv: parseCsv, lignesDepuisCsv: lignesDepuisCsv, cartesDepuisCsv: cartesDepuisCsv, photosDepuisCsv: photosDepuisCsv, image: image, galerieOuverte: galerieOuverte, t: t };
 })();

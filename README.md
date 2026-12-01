@@ -1,16 +1,19 @@
 # Championnat canadien junior de tir 2027 (prototype)
 
-Site d'une page : informations, résultats en direct, photos et cartes des athlètes. Français et anglais.
+Site d'une page : informations, résultats en direct, galerie de photos et cartes des athlètes. Français et anglais.
 Les données affichées sont fictives tant que `demo: true` dans `contenu.js`.
 
 ## Modifier le contenu
 - `contenu.js` : dates, lieu, blocs d'information, liens des Google Sheets, partenaires.
+- Résultats : six épreuves (carabine et pistolet à air, homme et femme, puis les deux en équipe). Six séries par athlète, puis le total. Total vide : le site additionne les séries.
+- Cartes : recto (colonne Photo) et verso (colonne Photo verso). Une carte paraît seulement si Consentement vaut « oui ».
+- Photos : galerie unique, une photo par ligne de l'onglet Photos. Elle reste fermée tant que `photosAutorisees` ne vaut pas `true` dans `contenu.js`. Ne l'ouvrir que si le comité a l'autorisation de toutes les personnes photographiées.
 - `i18n.js` : textes fixes de la page, en français et en anglais.
 - `site.js` et `index.html` : le code. Pas besoin d'y toucher pour changer un texte.
 
 ## Tester
 - Ouvrir `index.html` dans un navigateur.
-- `node tests/csv.test.js` doit afficher « CSV OK », « CARTES OK » et « I18N OK ».
+- `node tests/csv.test.js` doit afficher « CSV OK », « CARTES OK », « PHOTOS OK », « SECURITE OK » et « I18N OK ».
 
 ## Sécurité
 - Le site est statique : pas de serveur, pas de connexion, pas de base de données, aucun secret dans le code.

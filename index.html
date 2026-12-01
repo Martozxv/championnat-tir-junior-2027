@@ -6,7 +6,7 @@
 <!-- Politique de sécurité : seuls les scripts et styles du site s'exécutent ; les données viennent de Google Sheets, les images de liens https. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
-<title data-i18n="titre">Championnat canadien junior de tir 2027</title>
+<title data-i18n="titre">Championnat national junior canadien de tir 2027</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,10 +17,10 @@
   <div class="wrap">
     <a class="logo" href="#top">
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#111" stroke-width="1.5"/><circle cx="11" cy="11" r="5" fill="#E8590C"/></svg>
-      CCJT 2027
+      <span id="sigle">CNJC 2027</span>
     </a>
     <nav aria-label="Principal" data-i18n-aria-label="nav.aria">
-      <a href="#infos" data-i18n="nav.infos">Infos</a><a href="#resultats" data-i18n="nav.resultats">Résultats</a><a href="#photos" data-i18n="nav.photos">Photos</a><a href="#cartes" data-i18n="nav.cartes">Cartes</a>
+      <a href="#horaire" data-i18n="nav.horaire">Horaire</a><a href="#infos" data-i18n="nav.infos">Infos</a><a href="#resultats" data-i18n="nav.resultats">Résultats</a><a href="#photos" data-i18n="nav.photos">Photos</a><a href="#cartes" data-i18n="nav.cartes">Cartes</a>
     </nav>
     <button class="lang" id="lang" type="button" lang="en" aria-label="English version">EN</button>
   </div>
@@ -39,15 +39,16 @@
         <circle class="tir" cx="156" cy="196" r="7" fill="#111"/>
         <circle class="tir" cx="126" cy="110" r="7" fill="#111"/>
         <circle class="tir" cx="160" cy="120" r="7" fill="#111"/>
-        <circle class="tir" cx="141" cy="143" r="7" fill="#fff" stroke="#111" stroke-width="1.5"/>
+        <!-- Le 10,9 est le tir parfait : son impact reste exactement au centre de la cible (150, 150). -->
+        <circle class="tir" cx="150" cy="150" r="7" fill="#fff" stroke="#111" stroke-width="1.5"/>
         <g class="tir">
-          <line x1="136" y1="138" x2="92" y2="84" stroke="#111" stroke-width="1.5"/>
+          <line x1="145" y1="145" x2="92" y2="84" stroke="#111" stroke-width="1.5"/>
           <text x="88" y="78" text-anchor="end" font-size="24" font-weight="700" fill="#111" stroke="#fff" stroke-width="6" paint-order="stroke" data-i18n="cible.score">10,9</text>
         </g>
       </g>
     </svg>
     <div class="wrap">
-      <div class="kicker" data-i18n="kicker">Championnat canadien junior de tir</div>
+      <div class="kicker" data-i18n="kicker">Championnat national junior canadien de tir</div>
       <h1><span data-i18n="slogan">Vise juste</span><span class="point">.</span></h1>
       <div class="stripes" aria-hidden="true"></div>
       <p class="meta" id="meta"></p>
@@ -58,12 +59,21 @@
         <div><b id="c-m">0</b><span data-i18n="compte.minutes">min</span></div>
       </div>
       <div class="actions">
+        <a class="btn primary" href="#horaire"><span data-i18n="btn.horaire">Horaire</span><span aria-hidden="true">→</span></a>
         <a class="btn primary" href="#resultats"><span><span class="live-dot" aria-hidden="true"></span><span data-i18n="btn.resultats">Résultats en direct</span></span><span aria-hidden="true">→</span></a>
-        <a class="btn" href="#photos"><span data-i18n="btn.photos">Trouver mes photos</span><span aria-hidden="true">→</span></a>
+        <a class="btn" href="#photos"><span data-i18n="btn.photos">Voir les photos</span><span aria-hidden="true">→</span></a>
         <a class="btn" href="#cartes"><span data-i18n="btn.cartes">Voir les cartes</span><span aria-hidden="true">→</span></a>
       </div>
     </div>
   </div>
+
+  <section id="horaire">
+    <div class="wrap">
+      <div class="step" data-i18n="horaire.etape">Programme</div>
+      <h2 data-i18n="horaire.titre">Horaire</h2>
+      <div class="jours" id="horaire-grid"></div>
+    </div>
+  </section>
 
   <section id="infos">
     <div class="wrap">
@@ -85,7 +95,7 @@
       </div>
       <input class="filter" id="res-q" type="search" autocomplete="off" data-i18n-placeholder="res.chercher" data-i18n-aria-label="res.chercher" placeholder="Chercher un athlète ou un club" aria-label="Chercher un athlète ou un club">
       <table>
-        <thead><tr><th>#</th><th data-i18n="res.athlete">Athlète</th><th class="hide-sm">Club</th><th data-i18n="res.prov">Prov.</th><th class="score">Total</th></tr></thead>
+        <thead><tr><th>#</th><th data-i18n="res.athlete">Athlète</th><th class="hide-sm">Club</th><th data-i18n="res.prov">Prov.</th><th class="serie">S1</th><th class="serie">S2</th><th class="serie">S3</th><th class="serie">S4</th><th class="serie">S5</th><th class="serie">S6</th><th class="score">Total</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -94,15 +104,11 @@
   <section id="photos">
     <div class="wrap">
       <div class="step" data-i18n="photos.etape">Après</div>
-      <h2 data-i18n="photos.titre">Trouve tes photos</h2>
-      <p class="lead" data-i18n="photos.intro">Entre ton numéro de dossard pour voir tes photos et les télécharger.</p>
-      <form class="search" id="photo-form" novalidate>
-        <label for="bib" class="sr" data-i18n="photos.label">Numéro de dossard</label>
-        <input id="bib" inputmode="numeric" data-i18n-placeholder="photos.exemple" placeholder="Numéro de dossard, ex. 47" autocomplete="off">
-        <button type="submit" data-i18n="photos.chercher">Chercher</button>
-      </form>
-      <p class="error" id="bib-error" role="alert"></p>
+      <h2 data-i18n="photos.titre">Photos du championnat</h2>
+      <p class="lead" data-i18n="photos.intro">Toutes les photos de l'événement. Touche une photo pour la voir en grand.</p>
+      <p class="lead" id="photo-etat" aria-live="polite"></p>
       <div class="photos" id="photo-grid"></div>
+      <button class="btn plus" id="photo-plus" type="button" hidden data-i18n="photos.plus">Voir plus de photos</button>
     </div>
   </section>
 

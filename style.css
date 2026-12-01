@@ -71,20 +71,35 @@ td.rank{font-weight:700;width:36px}
 tr:first-child td.rank{color:var(--orange)}
 td.score{text-align:right;font-weight:700}
 th.score{text-align:right}
-.hide-sm{display:none}
-.search{display:flex;gap:8px;max-width:480px}
-.search input{flex:1;min-width:0;border:1.5px solid var(--ink);border-radius:999px;padding:12px 18px;font:inherit}
-.search button{border:0;background:var(--ink);color:#fff;border-radius:999px;padding:0 20px;font:inherit;font-weight:500;cursor:pointer}
-.error{color:#B42318;font-size:14px;margin:8px 0 0;min-height:1.5em}
+.hide-sm,.serie{display:none}
+.serie{text-align:right}
+.series-sm{display:block;color:var(--muted)}
+.jours{display:grid;grid-template-columns:1fr;border-top:1px solid var(--ink);margin-top:20px}
+.jours>div{border-bottom:1px solid var(--line);padding:16px 0}
+.jours h3{margin:0 0 4px;font-size:18px}
+.jours p,.jours ul{margin:0;padding:0;list-style:none}
+.photos>[hidden],.plus[hidden],#photo-etat[hidden]{display:none}
+.plus{margin-top:16px;font:inherit;cursor:pointer}
 .photos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}
 .photos > *{text-decoration:none;aspect-ratio:4/5;background:var(--grey);display:flex;align-items:flex-end;padding:8px;font-size:12px;color:var(--ink);position:relative;overflow:hidden}
 .photos img,.card .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .photos span{position:relative;background:var(--paper);padding:2px 8px;border-radius:999px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
-.card{border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--paper)}
+.card{position:relative;perspective:1200px}
+.inner{display:grid;height:100%;transform-style:preserve-3d;transition:transform .5s}
+.face{grid-area:1/1;display:flex;flex-direction:column;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--paper);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* La face cachée est aussi retirée aux lecteurs d'écran (visibility), à mi-rotation. */
+.verso,.tournee .inner{transform:rotateY(180deg)}
+.face{transition:visibility 0s .25s}
+.verso,.tournee .recto{visibility:hidden}
+.tournee .verso{visibility:visible}
+.flip{position:absolute;inset:0;width:100%;border:0;border-radius:14px;background:none;cursor:pointer}
+.tour{display:block;margin-top:8px;color:var(--muted)}
+.card p{margin:4px 0 0;font-size:14px}
+@media (prefers-reduced-motion:reduce){.inner,.face{transition:none}}
 .card .pic{aspect-ratio:1;background:var(--grey);position:relative;display:flex;align-items:flex-end;padding:12px;font-size:12px;color:var(--muted)}
 .card .num{position:absolute;top:10px;right:10px;width:48px;height:48px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;border:4px solid var(--paper);outline:1.5px solid var(--ink)}
-.card .body{padding:14px;border-top:1.5px solid var(--ink)}
+.card .body{flex:1;padding:14px;border-top:1.5px solid var(--ink)}
 .card h3{margin:0;font-size:20px}
 .card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:10px 0 0;font-size:14px}
 .card dt{color:var(--muted)}
@@ -100,9 +115,11 @@ footer{padding:40px 0 56px;font-size:14px;color:var(--muted)}
   .target{width:520px;height:520px;right:-120px;top:-80px}
   .kicker{max-width:none}
   .hero .wrap{padding-top:72px;padding-bottom:72px}
-  .actions{grid-template-columns:repeat(3,auto);max-width:none;justify-content:start}
+  .actions{grid-template-columns:repeat(4,auto);max-width:none;justify-content:start}
   .info{grid-template-columns:repeat(3,1fr);column-gap:32px}
-  .hide-sm{display:table-cell}
+  .hide-sm,.serie{display:table-cell}
+  .series-sm{display:none}
+  .jours{grid-template-columns:repeat(4,1fr);column-gap:32px}
   .photos{grid-template-columns:repeat(4,1fr)}
 }
 #chips{display:contents}

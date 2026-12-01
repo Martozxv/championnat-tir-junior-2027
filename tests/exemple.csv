@@ -1,3 +1,5 @@
-Épreuve,Athlète,Club,Province,Total
-"Carabine à air","Test, Léa",Club X,QC,"598,2"
-Carabine à air,Test Max,Club Y,ON,"605,0"
+Épreuve,Athlète,Club,Province,Série 1,Série 2,Série 3,Série 4,Série 5,Série 6,Total
+Carabine à air homme,"Test, Léo",Club X,QC,"102,1","101,9","102,4","101,8","102,2","102,0","612,4"
+Carabine à air femme,Test Léa,,ON,"101,0","100,5",,,,,
+Pistolet à air homme,Test Max,Club Y,AB,95,96,94,95,96,95,571
+Pistolet à air femme,Test Zoé,Club Z,BC,,,,,,,566
